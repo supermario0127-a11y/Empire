@@ -63,3 +63,29 @@ $("product-form").addEventListener("submit",event=>{
  try{const f=new FormData(event.currentTarget);const p=createProduct(f.get("name"),f.get("problem"),f.get("evidence"),cents(f.get("price")));saveProducts([...products,p]);event.currentTarget.reset();productStatus("Draft saved locally.");}catch(e){productStatus(e.message);}
 });
 renderProducts();
+
+import {evaluateOpportunity} from "./opportunities.mjs";
+// Keep assessment and draft creation separate; no external actions.
+const discovery=document.createElement("section");
+discovery.innerHTML='<h2>Business discovery</h2><p>Assess a digital product using your own public demand evidence. Scores are a manual rubric, not a forecast.</p><form><label>Product name<input name="name" maxlength="500" required></label><label>Customer problem<input name="problem" maxlength="500" required></label><label>Demand evidence (one source per line)<textarea name="evidence" maxlength="500" rows="4" required></textarea></label><label>Competition<select name="competition"><option value="unknown">Unknown</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>Startup cost (USD)<input name="startup" inputmode="decimal" value="0" required></label><label>Cost per sale (USD)<input name="unit" inputmode="decimal" value="0" required></label><label>Proposed price (USD)<input name="price" inputmode="decimal" required></label><button>Evaluate opportunity</button><button type="button" disabled>Save eligible product draft</button></form><p role="status"></p>';
+const discoveryForm=discovery.querySelector("form");
+const draftButton=discovery.querySelector('button[type="button"]');
+const discoveryStatus=discovery.querySelector('[role="status"]');
+let candidate=null;
+function invalidate(){candidate=null;draftButton.disabled=true;discoveryStatus.textContent="Evaluate current inputs before saving.";}
+discoveryForm.addEventListener("input",invalidate);
+discoveryForm.addEventListener("submit",event=>{
+ event.preventDefault();invalidate();
+ try{
+  const f=new FormData(discoveryForm);
+  const p=createProduct(f.get("name"),f.get("problem"),f.get("evidence"),cents(f.get("price")));
+  const result=evaluateOpportunity({evidence:p.evidence.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),startupCents:cents(f.get("startup")),unitCostCents:cents(f.get("unit")),priceCents:p.priceCents,competition:f.get("competition")});
+  discoveryStatus.textContent="Score: "+result.score+"/100. Distinct evidence entries: "+result.sources+". Contribution per sale: "+money(result.contribution)+". Break-even units: "+(result.breakEvenUnits??"Unavailable")+". "+(result.eligible?"Eligible for zero-cost draft.":"Not eligible for zero-cost draft.")+" "+result.note;
+  if(result.eligible&&!productLocked){candidate=p;draftButton.disabled=false;}
+ }catch(e){discoveryStatus.textContent=e.message;}
+});
+draftButton.addEventListener("click",()=>{
+ if(!candidate||productLocked)return;
+ try{saveProducts([...products,candidate]);candidate=null;draftButton.disabled=true;discoveryStatus.textContent="Draft saved locally. Submit it for internal review in Digital products & approvals.";}catch(e){discoveryStatus.textContent=e.message;}
+});
+$("product-form").closest("section").before(discovery);
