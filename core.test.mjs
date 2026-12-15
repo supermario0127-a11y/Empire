@@ -1,0 +1,13 @@
+import {cents,totals,diagnose,workflow} from "./core.mjs";
+import assert from "node:assert/strict";
+assert.equal(cents("12.30"),1230);
+assert.equal(cents("0.01"),1);
+for(const v of ["-1","1.234","", "NaN","1e3"]) assert.throws(()=>cents(v));
+assert.deepEqual(totals([]),{revenue:0,expense:0,profit:0,margin:null});
+assert.deepEqual(totals([{type:"revenue",cents:1000},{type:"expense",cents:250}]),{revenue:1000,expense:250,profit:750,margin:75});
+assert.throws(()=>totals([{type:"other",cents:1}]));
+assert.throws(()=>totals([{type:"revenue",cents:-1}]));
+assert.match(diagnose([]),/No recorded transactions/);
+assert.match(diagnose([{type:"expense",cents:1}]),/No recorded revenue/);
+assert.equal(workflow.length,6);
+console.log("All core assertions passed");
