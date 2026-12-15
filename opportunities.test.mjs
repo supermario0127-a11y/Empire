@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {evaluateOpportunity as evaluate} from "./opportunities.mjs";
+const base={evidence:["survey","interviews","search"],startupCents:0,competition:"low",priceCents:1000,unitCostCents:0};
+assert.equal(evaluate(base).score,100);
+assert.equal(evaluate(base).eligible,true);
+assert.equal(evaluate({...base,evidence:[" Survey ","survey"]}).sources,1);
+assert.equal(evaluate({...base,evidence:[]}).eligible,false);
+assert.equal(evaluate({...base,competition:"unknown"}).eligible,false);
+assert.equal(evaluate({...base,startupCents:2500}).breakEvenUnits,3);
+assert.equal(evaluate({...base,unitCostCents:1000}).breakEvenUnits,null);
+assert.equal(evaluate({...base,unitCostCents:1}).eligible,false);
+assert.throws(()=>evaluate({...base,priceCents:-1}));
+assert.throws(()=>evaluate({...base,evidence:[" "]}));
+console.log("10 opportunity assertions passed");
