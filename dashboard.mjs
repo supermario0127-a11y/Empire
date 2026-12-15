@@ -1,3 +1,4 @@
+import {planWork} from "./workforce.mjs";
 import {cents,totals,diagnose,workflow} from "./core.mjs";
 const key="empire.ledger.v1";
 const $=id=>document.getElementById(id);
@@ -41,6 +42,12 @@ function renderProducts(){
   const li=document.createElement("li");
   const title=document.createElement("strong");title.textContent=p.name+" · "+money(p.priceCents)+" · "+p.status;li.append(title);
   const details=document.createElement("p");details.textContent="Problem: "+p.problem+" | Evidence: "+p.evidence;li.append(details);
+  const heading=document.createElement("h4");heading.textContent="Workforce checklist (manual, not live AI)";li.append(heading);
+  const checklist=document.createElement("ul");
+  for(const task of planWork(p)){
+   const item=document.createElement("li");item.textContent=task.role+" · "+task.task+" — "+task.status;checklist.append(item);
+  }
+  li.append(checklist);
   const actions=p.status==="draft"?[["submit","Submit for review"]]:p.status==="review"?[["approve","Approve internally"],["reject","Return to draft"]]:[["revise","Reopen draft"]];
   for(const [action,label] of actions){
    const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=productLocked;
