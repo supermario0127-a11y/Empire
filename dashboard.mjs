@@ -20,3 +20,39 @@ $("ledger").addEventListener("submit",event=>{
  try{const form=new FormData(event.currentTarget);const entry={type:form.get("type"),cents:cents(form.get("amount"))};if(!entry.cents)throw Error("Enter an amount greater than zero.");const next=[...entries,entry];totals(next);localStorage.setItem(key,JSON.stringify(next));entries=next;render();event.currentTarget.reset();$("status").textContent="Transaction recorded locally.";}catch(e){$("status").textContent=e.message||"Unable to save transaction.";}
 });
 render();
+
+import {createProduct,transition} from "./products.mjs";
+const productKey="empire.products.v1";
+let products=[], productLocked=false;
+const productStatus=message=>{$("product-status").textContent=message;};
+try{
+ const raw=localStorage.getItem(productKey);
+ if(raw!==null){
+  const saved=JSON.parse(raw);
+  if(!Array.isArray(saved))throw Error("Invalid products");
+  for(const p of saved){createProduct(p.name,p.problem,p.evidence,p.priceCents);if(!["draft","review","approved"].includes(p.status))throw Error("Invalid status");}
+  products=saved;
+ }
+}catch{productLocked=true;productStatus("Saved products unavailable. Changes disabled to protect data.");}
+function saveProducts(next){localStorage.setItem(productKey,JSON.stringify(next));products=next;renderProducts();}
+function renderProducts(){
+ $("review-list").replaceChildren();$("product-list").replaceChildren();
+ products.forEach((p,i)=>{
+  const li=document.createElement("li");
+  const title=document.createElement("strong");title.textContent=p.name+" · "+money(p.priceCents)+" · "+p.status;li.append(title);
+  const details=document.createElement("p");details.textContent="Problem: "+p.problem+" | Evidence: "+p.evidence;li.append(details);
+  const actions=p.status==="draft"?[["submit","Submit for review"]]:p.status==="review"?[["approve","Approve internally"],["reject","Return to draft"]]:[["revise","Reopen draft"]];
+  for(const [action,label] of actions){
+   const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=productLocked;
+   button.addEventListener("click",()=>{if(productLocked)return;try{saveProducts(products.map((item,j)=>j===i?transition(item,action):item));productStatus("Product updated locally. Nothing published.");}catch(e){productStatus(e.message);}});
+   li.append(button,document.createTextNode(" "));
+  }
+  $(p.status==="review"?"review-list":"product-list").append(li);
+ });
+}
+$("product-form").querySelector("button").disabled=productLocked;
+$("product-form").addEventListener("submit",event=>{
+ event.preventDefault();if(productLocked)return;
+ try{const f=new FormData(event.currentTarget);const p=createProduct(f.get("name"),f.get("problem"),f.get("evidence"),cents(f.get("price")));saveProducts([...products,p]);event.currentTarget.reset();productStatus("Draft saved locally.");}catch(e){productStatus(e.message);}
+});
+renderProducts();
