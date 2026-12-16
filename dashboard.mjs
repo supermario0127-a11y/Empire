@@ -42,6 +42,7 @@ function renderProducts(){
   const li=document.createElement("li");
   const title=document.createElement("strong");title.textContent=p.name+" · "+money(p.priceCents)+" · "+p.status;li.append(title);
   const details=document.createElement("p");details.textContent="Problem: "+p.problem+" | Evidence: "+p.evidence;li.append(details);
+  if(p.assessment){const a=p.assessment;const summary=document.createElement("p");summary.textContent="Saved assessment (manual, not verified): "+a.score+"/100 · "+a.sources+" distinct evidence entries · "+money(a.contribution)+" contribution per sale · "+(a.breakEvenUnits??"Unavailable")+" break-even units.";li.append(summary);}
   const heading=document.createElement("h4");heading.textContent="Workforce checklist (manual, not live AI)";li.append(heading);
   const checklist=document.createElement("ul");
   for(const task of planWork(p)){
@@ -81,7 +82,7 @@ discoveryForm.addEventListener("submit",event=>{
   const p=createProduct(f.get("name"),f.get("problem"),f.get("evidence"),cents(f.get("price")));
   const result=evaluateOpportunity({evidence:p.evidence.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),startupCents:cents(f.get("startup")),unitCostCents:cents(f.get("unit")),priceCents:p.priceCents,competition:f.get("competition")});
   discoveryStatus.textContent="Score: "+result.score+"/100. Distinct evidence entries: "+result.sources+". Contribution per sale: "+money(result.contribution)+". Break-even units: "+(result.breakEvenUnits??"Unavailable")+". "+(result.eligible?"Eligible for zero-cost draft.":"Not eligible for zero-cost draft.")+" "+result.note;
-  if(result.eligible&&!productLocked){candidate=p;draftButton.disabled=false;}
+  if(result.eligible&&!productLocked){candidate={...p,assessment:{...result, rubricVersion:1, competition:f.get("competition"),startupCents:cents(f.get("startup")),unitCostCents:cents(f.get("unit"))}};draftButton.disabled=false;}
  }catch(e){discoveryStatus.textContent=e.message;}
 });
 draftButton.addEventListener("click",()=>{
