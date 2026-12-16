@@ -119,3 +119,30 @@ draftButton.addEventListener("click",()=>{
  try{saveProducts([...products,candidate]);candidate=null;draftButton.disabled=true;discoveryStatus.textContent="Draft saved locally. Submit it for internal review in Digital products & approvals.";}catch(e){discoveryStatus.textContent=e.message;}
 });
 $("product-form").closest("section").before(discovery);
+
+ // Guided onboarding: assumptions, not market research or an earnings forecast.
+ const onboarding=document.createElement("section");
+ onboarding.id="start";
+ onboarding.innerHTML='<h2>Start your business plan</h2><p>Choose your budget, monthly gross sales target and available time. Start with a free-to-create digital product.</p><form><label>Starting budget (USD)<input name="budget" inputmode="decimal" value="0" required></label><label>Monthly gross sales goal (USD)<input name="goal" inputmode="decimal" required></label><label>Hours available per week<input name="hours" type="number" min="1" max="80" step="1" required></label><label>Topic<select name="topic"><option value="planning">Organization</option><option value="business">Small business</option><option value="learning">Learning</option></select></label><button>Build my plan</button><button type="button" disabled>Continue to demand validation</button></form><pre role="status"></pre>';
+ const startForm=onboarding.querySelector("form"), startOutput=onboarding.querySelector("pre"), continueButton=startForm.querySelector('button[type="button"]');
+ let plan=null;
+ startForm.addEventListener("input",()=>{plan=null;continueButton.disabled=true;startOutput.textContent="Update your plan to continue.";});
+ startForm.addEventListener("submit",event=>{
+  event.preventDefault();plan=null;continueButton.disabled=true;
+  try {
+   const f=new FormData(startForm),budget=cents(f.get("budget")),goal=cents(f.get("goal")),hours=Number(f.get("hours"));
+   if(!goal||!Number.isInteger(hours)||hours<1||hours>80)throw Error("Enter a positive goal and 1–80 weekly hours.");
+   const options={planning:["Weekly planning worksheet","Difficulty organizing weekly tasks",900],business:["Small business launch checklist","Difficulty organizing launch tasks",1500],learning:["Study planning worksheet","Difficulty organizing study sessions",900]};
+   const [name,problem,price]=options[f.get("topic")];
+   const weeks=Math.ceil(12/hours),sales=Math.ceil(goal/price);
+   plan={name,problem,price};
+   startOutput.textContent=[name,"Suggested test price: "+money(price),"Monthly gross target: "+money(goal)+" = "+sales.toLocaleString()+" sales at that price, before fees, refunds and taxes.","Planned upfront spend: $0; keep your "+money(budget)+" budget unspent.","Estimated preparation: "+weeks+" week(s), assuming 12 hours of work. Sales timing is unknown.","1. Spend 3 hours checking demand and competing products.","2. Spend 5 hours creating and testing a worksheet.","3. Spend 2 hours preparing a listing and sample.","4. Spend 2 hours reviewing and planning launch.","Marketing: share a useful sample in relevant communities where promotion is allowed; track listing visits and purchases; revise after feedback.","This is a starting hypothesis, not verified demand or an earnings forecast. Check selling-platform fees before launch."].join("\n\n");
+   continueButton.disabled=false;
+  }catch(e){startOutput.textContent=e.message;}
+ });
+ continueButton.addEventListener("click",()=>{
+  if(!plan)return;
+  for(const [name,value] of Object.entries({name:plan.name,problem:plan.problem,price:(plan.price/100).toFixed(2),evidence:"",competition:"unknown",startup:"0",unit:"0"}))discoveryForm.elements.namedItem(name).value=value;
+  invalidate();discoveryStatus.textContent="Add real demand evidence and check competition before evaluating.";discovery.scrollIntoView({block:"start"});discoveryForm.elements.namedItem("evidence").focus();
+ });
+ $("metrics").before(onboarding);
