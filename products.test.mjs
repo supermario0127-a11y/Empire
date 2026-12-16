@@ -1,0 +1,15 @@
+import {createProduct,transition} from './products.mjs';
+import assert from 'node:assert/strict';
+const draft={...createProduct('Sample template','Organize tasks','Synthetic evidence',500),assessment:{score:70,sources:1,contribution:500,breakEvenUnits:0}};
+const review=transition(draft,'submit');
+assert.equal(review.status,'review');
+const approved=transition(JSON.parse(JSON.stringify(review)),'approve');
+assert.equal(approved.status,'approved');
+assert.deepEqual(approved.assessment,draft.assessment);
+assert.deepEqual(transition(approved,'revise'),draft);
+assert.deepEqual(transition(review,'reject'),draft);
+assert.throws(()=>transition(draft,'approve'));
+assert.throws(()=>transition(review,'submit'));
+assert.throws(()=>transition(draft,'toString'));
+assert.equal(draft.status,'draft');
+console.log('9 product workflow assertions passed');
