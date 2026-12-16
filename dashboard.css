@@ -1,0 +1,94 @@
+:root {
+  color-scheme: dark;
+  --base: #10151e;
+  --panel: #192332;
+  --rule: #36465d;
+  --accent: #a0f1cd;
+  --muted: #becbdc;
+  scroll-padding-top: 5rem;
+}
+* { box-sizing: border-box; min-width: 0 }
+body {
+  margin: 0;
+  background: var(--base);
+  color: #f5f8fd;
+  font: 1rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+main { max-width: 940px; margin: auto; padding: 0 clamp(12px, 3vw, 24px) 3rem }
+header, nav, h1 { display: flex; align-items: center; justify-content: space-between }
+header { padding: 1.25rem 0 .5rem }
+header small {
+  border: 1px solid var(--rule);
+  border-radius: 2rem;
+  padding: .25rem .7rem;
+  color: var(--accent);
+}
+h1 { letter-spacing: .14em; font-size: 1.5rem; gap: .55rem; margin: 0 }
+svg, li::marker, summary { color: var(--accent) }
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--base);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 1rem;
+}
+a { text-decoration: none; color: var(--muted); font-size: clamp(.8rem, 3.6vw, 1rem); padding: .9rem 0; font-weight: 600 }
+a:hover, a:focus-visible { color: var(--accent); text-decoration: underline; text-underline-offset: .35rem }
+h2 { font-size: 1.25rem; margin: 0 }
+p, small, .metric, ul:empty { color: var(--muted) }
+p:last-child { margin-bottom: 0 }
+.metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem }
+section, .guide, .metric {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: clamp(12px, 3vw, 22px);
+  margin-bottom: 1rem;
+}
+.metric strong { display: block; font-size: clamp(1.2rem, 5vw, 1.6rem); color: white }
+.metric:nth-child(3) { background: #15342f; border-color: #32615a }
+.metric:nth-child(3) strong { color: var(--accent) }
+.metric, #entries { font-variant-numeric: tabular-nums }
+form, label { display: grid; gap: .4rem }
+form { gap: 1rem }
+input, select, textarea, button {
+  font: inherit;
+  padding: .7rem;
+  border-radius: 9px;
+  border: 1px solid #667c98;
+  background: var(--base);
+  color: inherit;
+  width: 100%;
+  min-height: 46px;
+}
+input[type=checkbox] { width: 1.5rem; min-height: 1.5rem; accent-color: var(--accent) }
+textarea { resize: vertical }
+button, summary { font-weight: 700; cursor: pointer }
+button { background: var(--accent); color: #102218; border: none }
+button:hover:enabled { background: #cbffe8 }
+button:disabled { background: #354256; color: #c4cee0; cursor: not-allowed }
+:focus-visible { outline: 3px solid #ffd588; outline-offset: 3px }
+li { margin: .6rem 0 }
+ul, ol { padding-left: 1.4rem }
+section > ul { padding: 0; list-style: none }
+section > ul > li { border-top: 1px solid var(--rule); padding-top: .9rem }
+li button, li label { margin-top: .6rem }
+#review-list:empty::before { content: "No products awaiting review." }
+#product-list:empty::before { content: "Saved drafts and approved products appear here." }
+[role=status]:not(:empty) { color: #ffdbab; border-left: 3px solid; padding-left: .75rem }
+summary { padding: .7rem 0; min-height: 46px }
+.guide { padding-block: .25rem }
+pre { white-space: pre-wrap; font: inherit; background: var(--base); padding: .8rem; border-radius: 8px }
+@media (min-width: 42rem) {
+  .metrics { grid-template-columns: repeat(4, 1fr) }
+  #ledger { grid-template-columns: repeat(3, 1fr); align-items: end }
+  #discovery form, #product-form { grid-template-columns: repeat(2, 1fr); align-items: end }
+  #product-form button { grid-column: 1 / -1 }
+  li button { width: auto; max-width: 100%; margin-right: .4rem }
+}
+@media (max-width: 22rem) {
+  nav { position: static; flex-wrap: wrap; gap: 0 .25rem }
+  :root { scroll-padding-top: .5rem }
+}
