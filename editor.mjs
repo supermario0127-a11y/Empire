@@ -35,9 +35,9 @@ export function mountEditor(li, product, save) {
  form.append(status);
  if (editable) {
   const track = () => {
-   const dirty = Object.keys(inputs).some(field => inputs[field].value !== product[field]);
+   const dirty = Object.keys(inputs).some(field => inputs[field].value !== (product[field] ?? starter[field]));
    form.dataset.dirty = String(dirty);
-   status.textContent = dirty ? "Check both texts and save before leaving or submitting for review." : "Content saved locally.";
+   status.textContent = dirty || !product.deliverable || !product.listing ? "Check both texts and save before leaving or submitting for review." : "Content saved locally.";
   };
   track();
   form.addEventListener("input", track);
@@ -47,8 +47,10 @@ export function mountEditor(li, product, save) {
   form.addEventListener("submit", event => {
    event.preventDefault();
    try {
-    save(editContent(product, inputs.deliverable.value, inputs.listing.value));
-   } catch (error) { status.textContent = error.message; }
+    const updated = editContent(product, inputs.deliverable.value, inputs.listing.value);
+    form.dataset.dirty = "false";
+    save(updated);
+   } catch (error) { track(); status.textContent = error.message; }
   });
  } else {
   try { validateContent(product); }
