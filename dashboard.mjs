@@ -1,4 +1,5 @@
-import {planWork} from "./workforce.mjs";
+import {mountWorkforce} from "./work-panel.mjs";
+import {mountEditor} from "./editor.mjs";
 import {cents,totals,diagnose,workflow} from "./core.mjs";
 const key="empire.ledger.v1";
 const $=id=>document.getElementById(id);
@@ -24,18 +25,43 @@ render();
 
 import {createProduct,transition} from "./products.mjs";
 const productKey="empire.products.v1";
-let products=[], productLocked=false;
+let products=[], productLocked=false, snapshot;
 const productStatus=message=>{$("product-status").textContent=message;};
 try{
- const raw=localStorage.getItem(productKey);
+ const raw=snapshot=localStorage.getItem(productKey);
  if(raw!==null){
   const saved=JSON.parse(raw);
   if(!Array.isArray(saved))throw Error("Invalid products");
-  for(const p of saved){createProduct(p.name,p.problem,p.evidence,p.priceCents);if(!["draft","review","approved"].includes(p.status))throw Error("Invalid status");}
+  for(const p of saved){
+   for(const field of ["name","problem","evidence","listing","deliverable"]){
+    if(field in p && typeof p[field]!=="string")throw Error("Invalid product field");
+   }
+   if(p.notes && (typeof p.notes.source!=="string" || typeof p.notes.text!=="string"))throw Error("Invalid notes");
+   createProduct(p.name,p.problem,p.evidence,p.priceCents);if(!["draft","review","approved"].includes(p.status))throw Error("Invalid status");}
   products=saved;
  }
 }catch{productLocked=true;productStatus("Saved products unavailable. Changes disabled to protect data.");}
-function saveProducts(next){localStorage.setItem(productKey,JSON.stringify(next));products=next;renderProducts();}
+function persist(next){
+ if(productLocked) throw Error("Product storage unavailable.");
+ if(localStorage.getItem(productKey)!==snapshot) throw Error("Products changed in another tab. Copy your edits and reload.");
+ const serialized=JSON.stringify(next);
+ localStorage.setItem(productKey,serialized);
+ snapshot=serialized;
+ products=next;
+}
+// Keep the editor and workforce panel bound to the same object after a successful write.
+function updateCard(index, changes){
+ const current=products[index];
+ const updated={...current,...changes};
+ persist(products.map((item,j)=>j===index?updated:item));
+ Object.assign(current,updated);
+ products[index]=current;
+}
+function saveProducts(next){
+ if(document.querySelector('[data-dirty="true"]')) throw Error("Save open content edits first.");
+ persist(next);
+ renderProducts();
+}
 function renderProducts(){
  $("review-list").replaceChildren();$("product-list").replaceChildren();
  products.forEach((p,i)=>{
@@ -43,12 +69,14 @@ function renderProducts(){
   const title=document.createElement("strong");title.textContent=p.name+" · "+money(p.priceCents)+" · "+p.status;li.append(title);
   const details=document.createElement("p");details.textContent="Problem: "+p.problem+" | Evidence: "+p.evidence;li.append(details);
   if(p.assessment){const a=p.assessment;const summary=document.createElement("p");summary.textContent="Saved assessment (manual, not verified): "+a.score+"/100 · "+a.sources+" distinct evidence entries · "+money(a.contribution)+" contribution per sale · "+(a.breakEvenUnits??"Unavailable")+" break-even units.";li.append(summary);}
-  const heading=document.createElement("h4");heading.textContent="Workforce checklist (manual, not live AI)";li.append(heading);
-  const checklist=document.createElement("ul");
-  for(const task of planWork(p)){
-   const item=document.createElement("li");item.textContent=task.role+" · "+task.task+" — "+task.status;checklist.append(item);
-  }
-  li.append(checklist);
+  mountWorkforce(li,p,notes=>{
+   updateCard(i,{notes});
+  });
+  const editor=mountEditor(li,p,updated=>{
+   updateCard(i,updated);
+   editor.querySelector('[role="status"]').textContent="Content saved locally.";
+   productStatus("Content saved locally.");
+  });
   const actions=p.status==="draft"?[["submit","Submit for review"]]:p.status==="review"?[["approve","Approve internally"],["reject","Return to draft"]]:[["revise","Reopen draft"]];
   for(const [action,label] of actions){
    const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=productLocked;
@@ -68,6 +96,7 @@ renderProducts();
 import {evaluateOpportunity} from "./opportunities.mjs";
 // Keep assessment and draft creation separate; no external actions.
 const discovery=document.createElement("section");
+discovery.id="discovery";
 discovery.innerHTML='<h2>Business discovery</h2><p>Assess a digital product using your own public demand evidence. Scores are a manual rubric, not a forecast.</p><form><label>Product name<input name="name" maxlength="500" required></label><label>Customer problem<input name="problem" maxlength="500" required></label><label>Demand evidence (one source per line)<textarea name="evidence" maxlength="500" rows="4" required></textarea></label><label>Competition<select name="competition"><option value="unknown">Unknown</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>Startup cost (USD)<input name="startup" inputmode="decimal" value="0" required></label><label>Cost per sale (USD)<input name="unit" inputmode="decimal" value="0" required></label><label>Proposed price (USD)<input name="price" inputmode="decimal" required></label><button>Evaluate opportunity</button><button type="button" disabled>Save eligible product draft</button></form><p role="status"></p>';
 const discoveryForm=discovery.querySelector("form");
 const draftButton=discovery.querySelector('button[type="button"]');

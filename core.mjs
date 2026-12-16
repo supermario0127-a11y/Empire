@@ -10,6 +10,7 @@ export function totals(entries) {
     if(e.type==="revenue") revenue+=e.cents;
     else if(e.type==="expense") expense+=e.cents;
     else throw Error("Invalid entry type");
+    if (!Number.isSafeInteger(revenue) || !Number.isSafeInteger(expense)) throw Error("Ledger total exceeds safe range");
   }
   return {revenue,expense,profit:revenue-expense,margin:revenue?100*(revenue-expense)/revenue:null};
 }

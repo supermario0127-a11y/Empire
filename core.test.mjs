@@ -11,3 +11,4 @@ assert.match(diagnose([]),/No recorded transactions/);
 assert.match(diagnose([{type:"expense",cents:1}]),/No recorded revenue/);
 assert.equal(workflow.length,6);
 console.log("All core assertions passed");
+assert.throws(()=>totals([{type:"expense",cents:Number.MAX_SAFE_INTEGER},{type:"expense",cents:1}]),/safe range/);
