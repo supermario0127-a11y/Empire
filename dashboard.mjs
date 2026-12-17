@@ -4,8 +4,8 @@ import {cents,totals,diagnose,workflow} from "./core.mjs";
 const key="empire.ledger.v1";
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
-let entries=[], locked=false;
-try {const raw=localStorage.getItem(key); if(raw!==null){const data=JSON.parse(raw);if(!Array.isArray(data))throw Error("Invalid ledger");totals(data);entries=data;}}catch{locked=true;$("status").textContent="Saved ledger could not be read. Recording is disabled to protect existing data.";}
+let entries=[], locked=false, ledgerSnapshot;
+try {const raw=ledgerSnapshot=localStorage.getItem(key); if(raw!==null){const data=JSON.parse(raw);if(!Array.isArray(data))throw Error("Invalid ledger");totals(data);entries=data;}}catch{locked=true;$("status").textContent="Saved ledger could not be read. Recording is disabled to protect existing data.";}
 function render(){
  const t=totals(entries);
  $("metrics").replaceChildren();
@@ -19,7 +19,7 @@ for(const step of workflow){const li=document.createElement("li");li.textContent
 $("ledger").querySelector("button").disabled=locked;
 $("ledger").addEventListener("submit",event=>{
  event.preventDefault();if(locked)return;
- try{const form=new FormData(event.currentTarget);const entry={type:form.get("type"),cents:cents(form.get("amount"))};if(!entry.cents)throw Error("Enter an amount greater than zero.");const next=[...entries,entry];totals(next);localStorage.setItem(key,JSON.stringify(next));entries=next;render();event.currentTarget.reset();$("status").textContent="Transaction recorded locally.";}catch(e){$("status").textContent=e.message||"Unable to save transaction.";}
+ try{const form=new FormData(event.currentTarget);const entry={type:form.get("type"),cents:cents(form.get("amount"))};if(!entry.cents)throw Error("Enter an amount greater than zero.");const next=[...entries,entry];totals(next);if(localStorage.getItem(key)!==ledgerSnapshot)throw Error("Ledger changed in another tab. Reload before recording; your amount has not been saved.");const serialized=JSON.stringify(next);localStorage.setItem(key,serialized);ledgerSnapshot=serialized;entries=next;render();event.currentTarget.reset();$("status").textContent="Transaction recorded locally.";}catch(e){$("status").textContent=e.message||"Unable to save transaction.";}
 });
 render();
 
