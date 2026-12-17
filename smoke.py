@@ -77,6 +77,7 @@ def check(browser, width):
     assert page.locator("a[download], button:text('Download product')").count() == 0
     page.fill('#ledger [name="amount"]', "12.50")
     click("Record transaction")
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Transaction recorded')")
     page.reload()
     assert "$12.50" in page.inner_text("#metrics")
     # Simulate another tab saving a transaction before this tab submits.
@@ -84,7 +85,7 @@ def check(browser, width):
     saved = page.evaluate("localStorage.getItem('empire.ledger.v1')")
     page.fill('#ledger [name="amount"]', "3.00")
     click("Record transaction")
-    assert "another tab" in page.inner_text("#status")
+    page.wait_for_function("document.querySelector('#status').textContent.includes('another tab')")
     assert page.evaluate("localStorage.getItem('empire.ledger.v1')") == saved
     assert page.locator('#ledger [name="amount"]').input_value() == "3.00"
     page.reload()
