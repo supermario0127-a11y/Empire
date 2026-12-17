@@ -31,7 +31,20 @@ def check(browser, width):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
 
     fits()
+    start = page.locator("#start")
+    start.locator('[name="budget"]').fill("50")
+    start.locator('[name="goal"]').fill("1000")
+    start.locator('[name="hours"]').fill("10")
+    start.locator('[name="topic"]').select_option("business")
+    click("Build my plan")
+    assert "67 sales" in start.inner_text("pre")
+    assert "$0" in start.inner_text("pre")
+    fits()
+    click("Continue to demand validation")
     form = page.locator("#discovery")
+    assert form.locator('[name="name"]').input_value() == "Small business launch checklist"
+    assert form.locator('[name="price"]').input_value() == "15.00"
+    assert form.locator('[name="evidence"]').input_value() == ""
     for key, value in dict(name="Weekly planner", problem="Missed deadlines",
                            evidence="Forum posts\nInterviews", price="12.50").items():
         form.locator(f'[name="{key}"]').fill(value)
@@ -42,10 +55,10 @@ def check(browser, width):
     assert "Save the deliverable" in page.inner_text("#product-status")
     page.locator("#product-list summary").click()
     click("Run templates")
-    assert "Offline template" in page.inner_text("pre")
+    assert "Offline template" in page.inner_text("#product-list pre")
     fits()
     click("Try on-device AI")
-    assert "AI unavailable" in page.inner_text("pre")
+    assert "AI unavailable" in page.inner_text("#product-list pre")
     content = {"deliverable": "Weekly worksheet <test> ✓", "listing": "Weekly planner $12.50"}
     for field, text in content.items():
         page.fill(f'textarea[name="{field}"]', text)
