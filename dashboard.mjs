@@ -17,9 +17,23 @@ function render(){
 }
 for(const step of workflow){const li=document.createElement("li");li.textContent=step;$("workflow").append(li);}
 $("ledger").querySelector("button").disabled=locked;
-$("ledger").addEventListener("submit",event=>{
+$("ledger").addEventListener("submit",async event=>{
  event.preventDefault();if(locked)return;
- try{const form=new FormData(event.currentTarget);const entry={type:form.get("type"),cents:cents(form.get("amount"))};if(!entry.cents)throw Error("Enter an amount greater than zero.");const next=[...entries,entry];totals(next);if(localStorage.getItem(key)!==ledgerSnapshot)throw Error("Ledger changed in another tab. Reload before recording; your amount has not been saved.");const serialized=JSON.stringify(next);localStorage.setItem(key,serialized);ledgerSnapshot=serialized;entries=next;render();event.currentTarget.reset();$("status").textContent="Transaction recorded locally.";}catch(e){$("status").textContent=e.message||"Unable to save transaction.";}
+ const formElement=event.currentTarget, button=formElement.querySelector("button");
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  const form=new FormData(formElement);const entry={type:form.get("type"),cents:cents(form.get("amount"))};
+  if(!entry.cents)throw Error("Enter an amount greater than zero.");
+  if(!navigator.locks?.request)throw Error("Safe recording requires a browser with Web Locks. Your amount has not been saved.");
+  await navigator.locks.request(key,()=>{
+   if(localStorage.getItem(key)!==ledgerSnapshot)throw Error("Ledger changed in another tab. Reload before recording; your amount has not been saved.");
+   const next=[...entries,entry];totals(next);
+   const serialized=JSON.stringify(next);localStorage.setItem(key,serialized);ledgerSnapshot=serialized;entries=next;
+  });
+  render();formElement.reset();$("status").textContent="Transaction recorded locally.";
+ }catch(e){$("status").textContent=e.message||"Unable to save transaction.";}
+ finally{button.disabled=locked;}
 });
 render();
 
