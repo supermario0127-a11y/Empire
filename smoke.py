@@ -79,6 +79,16 @@ def check(browser, width):
     click("Record transaction")
     page.reload()
     assert "$12.50" in page.inner_text("#metrics")
+    # Simulate another tab saving a transaction before this tab submits.
+    page.evaluate("""localStorage.setItem('empire.ledger.v1', JSON.stringify([{type:'revenue',cents:1250},{type:'expense',cents:250}]))""")
+    saved = page.evaluate("localStorage.getItem('empire.ledger.v1')")
+    page.fill('#ledger [name="amount"]', "3.00")
+    click("Record transaction")
+    assert "another tab" in page.inner_text("#status")
+    assert page.evaluate("localStorage.getItem('empire.ledger.v1')") == saved
+    assert page.locator('#ledger [name="amount"]').input_value() == "3.00"
+    page.reload()
+    assert "$2.50" in page.inner_text("#metrics")
     page.evaluate("localStorage.setItem('empire.products.v1','[]')")
     page.fill('textarea[name="listing"]', "new edit")
     click("Save content")
