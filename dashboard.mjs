@@ -89,4 +89,4 @@ draftButton.addEventListener("click",()=>{
  if(!candidate||productLocked)return;
  try{saveProducts([...products,candidate]);candidate=null;draftButton.disabled=true;discoveryStatus.textContent="Draft saved locally. Submit it for internal review in Digital products & approvals.";}catch(e){discoveryStatus.textContent=e.message;}
 });
-$("product-form").closest("section").before(discovery);
+$("metrics").before(discovery);
