@@ -1,5 +1,7 @@
 """Run with Python Playwright and Chromium. Serve only local app assets in memory."""
 from pathlib import Path
+import json
+import os
 from shutil import which
 from playwright.sync_api import sync_playwright
 
@@ -37,9 +39,15 @@ def check(browser, width):
     start.locator('[name="hours"]').fill("10")
     start.locator('[name="topic"]').select_option("business")
     click("Build my plan")
+    page.wait_for_function("document.querySelector('#start [data-status]').textContent.includes('Business plan saved locally')")
     assert "67 sales" in start.inner_text("pre")
     assert "$0" in start.inner_text("pre")
     fits()
+    start.get_by_role("checkbox").first.check()
+    page.wait_for_function("document.querySelector('#start [data-progress]').textContent.includes('1 of 4')")
+    page.reload()
+    assert start.get_by_role("checkbox").first.is_checked()
+    assert "1 of 4" in start.locator('[data-progress]').inner_text()
     click("Continue to demand validation")
     form = page.locator("#discovery")
     assert form.locator('[name="name"]').input_value() == "Small business launch checklist"
@@ -80,6 +88,23 @@ def check(browser, width):
     page.wait_for_function("document.querySelector('#status').textContent.includes('Transaction recorded')")
     page.reload()
     assert "$12.50" in page.inner_text("#metrics")
+    page.get_by_text("Ledger backup & recovery", exact=True).click()
+    with page.expect_download() as event:
+        click("Download ledger backup")
+    raw_backup = event.value.path().read_bytes()
+    assert json.loads(raw_backup)["entries"] == [{"type": "revenue", "cents": 1250}]
+    assert page.get_by_role("button", name="Restore backup into empty ledger").is_disabled()
+    fresh = browser.new_page(viewport={"width": width, "height": 780})
+    fresh.route("**/*", route_request)
+    fresh.goto(origin + "index.html")
+    fresh.get_by_text("Ledger backup & recovery", exact=True).click()
+    fresh.locator('#transactions input[type="file"]').set_input_files({"name": "backup.json", "mimeType": "application/json", "buffer": raw_backup})
+    fresh.get_by_role("button", name="Restore backup into empty ledger").click()
+    fresh.wait_for_function("document.querySelector('#transactions details [role=status]').textContent.includes('Ledger backup restored locally')")
+    assert "$12.50" in fresh.inner_text("#metrics")
+    fresh.reload()
+    assert "$12.50" in fresh.inner_text("#metrics")
+    fresh.close()
     # Simulate another tab saving a transaction before this tab submits.
     page.evaluate("""localStorage.setItem('empire.ledger.v1', JSON.stringify([{type:'revenue',cents:1250},{type:'expense',cents:250}]))""")
     saved = page.evaluate("localStorage.getItem('empire.ledger.v1')")
@@ -104,7 +129,10 @@ def check(browser, width):
 
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path=which("chromium"))
+    executable = os.environ.get("CHROMIUM_EXECUTABLE")
+    if executable is None and not Path(playwright.chromium.executable_path).is_file():
+        executable = which("chromium")
+    browser = playwright.chromium.launch(executable_path=executable)
     for width in (320, 390, 1024):
         check(browser, width)
     browser.close()
