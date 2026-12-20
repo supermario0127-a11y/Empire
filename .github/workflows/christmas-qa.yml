@@ -1,0 +1,36 @@
+name: EMPIRE isolated browser QA
+on:
+  push:
+    branches:
+      - beta/christmas-roadmap
+    paths:
+      - '**.mjs'
+      - '**.html'
+      - '**.css'
+      - smoke.py
+      - .github/workflows/christmas-qa.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit and synthetic workflow tests
+        run: node --test
+      - name: Install local browser test dependencies
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Mobile and desktop browser tests (synthetic local fixtures)
+        run: python smoke.py
