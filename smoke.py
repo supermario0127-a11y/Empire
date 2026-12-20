@@ -40,8 +40,8 @@ def check(browser, width):
     start.locator('[name="topic"]').select_option("business")
     click("Build my plan")
     page.wait_for_function("document.querySelector('#start [data-status]').textContent.includes('Business plan saved locally')")
-    assert "67 sales" in start.inner_text("pre")
-    assert "$0" in start.inner_text("pre")
+    assert "67 sales" in start.locator("pre").inner_text()
+    assert "$0" in start.locator("pre").inner_text()
     fits()
     start.get_by_role("checkbox").first.check()
     page.wait_for_function("document.querySelector('#start [data-progress]').textContent.includes('1 of 4')")
@@ -63,10 +63,10 @@ def check(browser, width):
     assert "Save the deliverable" in page.inner_text("#product-status")
     page.locator("#product-list summary").click()
     click("Run templates")
-    assert "Offline template" in page.inner_text("#product-list pre")
+    page.wait_for_function("document.querySelector('#product-list pre').textContent.includes('Offline template')")
     fits()
     click("Try on-device AI")
-    assert "AI unavailable" in page.inner_text("#product-list pre")
+    page.wait_for_function("document.querySelector('#product-list pre').textContent.includes('AI unavailable')")
     content = {"deliverable": "Weekly worksheet <test> ✓", "listing": "Weekly planner $12.50"}
     for field, text in content.items():
         page.fill(f'textarea[name="{field}"]', text)
